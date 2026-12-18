@@ -823,6 +823,41 @@ Findings:
 - **No calibration numbers.** Clef trains with a Brier loss, but neither the post nor the card
   reports ECE or Brier. Jev's ECE on these sets is 0.089 (BANKING77) and 0.027 (CLINC150).
 
+### Clef-2 (2026-12-11): what the release claims, before we score it
+
+Checked 2026-12-18 against the Hugging Face repo `Cloudflare/clef-2` at revision `0fe0dd3`
+(last modified 2026-12-11) and the Workers AI model page. Not yet run with our requests.
+
+- Model (VERIFIED, `config.json` and the safetensors index): `Qwen4MoeForConditionalGeneration`,
+  40 layers, 256 experts with 8 active, vision encoder kept, plus a 4-layer joint schema head
+  (`joint_head.safetensors`, 218 MB). The card calls the backbone Qwen4-35B-A3B; the weights total
+  56.8B BF16 parameters (113.6 GB) because a 3-gram embedding table (130 tensors across shards
+  1 to 11, roughly 40 GB) sits on top. `load_release_model(..., offload_ngram_to_cpu=True)` keeps
+  that table on the CPU. Apache-2.0. `config.json` names transformers 5.26.0.dev0; 5.26.0 is now
+  on PyPI.
+- Interface (VERIFIED, `joint_schema_model.py`): the same `systemone(model, processor, request)`
+  function as Clef-flash, one record per call, same answer shapes. `max_length` again defaults to
+  16,384 tokens and the state is cut silently past it, so serving needs the 65,536 override that
+  `clef_bench/modal_app.py` uses for Clef-flash.
+- Hosted (VERIFIED, Workers AI page): `@cf/cloudflare/clef-2` at `POST
+  /client/v4/accounts/{id}/ai/run/@cf/cloudflare/clef-2`, System One body with `"model":
+  "clef-2"`, at most 64 questions, a 65,536-token context, $0.24 per million input tokens, and no
+  charge for output. No `/v1/systemone` path is documented, and the page does not say whether the
+  hosted weights match the open release.
+- Card benchmarks: Cloudflare's "internal benchmarking of the public Decision Index", with Clef,
+  Baseten Bison 1 and LiquidAI D1.3 Ultra as the comparisons. Clef-flash, LexGLUE and calibration
+  are absent. Across the 41 rows, Clef-2 beats Clef on 36 and trails on 5 (ToolRet −3.8, ACOS
+  −2.8, RAGTruth −2.2, NLI4CT −0.5, BRIGHT −0.3), median +4.9 points. It is best of the four on
+  25 rows. Counted in code from the card's table.
+- **Intent scores rise again, and the training-data question is still open.** Card macro-F1 is
+  BANKING77 96.0 (Clef 94.1) and CLINC150+OOS 99.0 (Clef 97.4). Our own Clef-flash run already
+  reached 95.8 and 98.6 (next section, against Cloudflare's 90.93 and 66.77 for it), so the card's
+  margin over Clef-flash on these two sets is small and comes from a different harness. The card
+  has no training-data section and does not name either dataset as a training source. The
+  pre-registered probe below read BANKING77 as weak evidence of exposure for Clef-flash, with
+  near-ceiling accuracy leaving it open. Clef-2's intent scores are not evidence of zero-shot
+  skill until the same probe runs on it.
+
 ## Sixth model: Clef-flash, Cloudflare's open-weight decision model
 
 - Model: `Cloudflare/clef-flash` at revision `17f0b0a` (Qwen3.5-9B with a joint schema head,
