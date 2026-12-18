@@ -1,9 +1,11 @@
-"""Training-split exposure probe for Clef-flash, with Jev as the control (PREREG-train-probe.md).
+"""Training-split exposure probe for Clef-flash and Clef-2, with Jev as the control
+(PREREG-train-probe.md).
 
     uv run python clef_bench/prepare_train_probe.py
     uv run --env-file .env python clef_bench/train_probe.py run clef-flash
     uv run python clef_bench/train_probe.py run jev            # OPENROUTER_API_KEY from the env
     uv run python clef_bench/train_probe.py score > analysis/clef-flash-train-probe.json
+    uv run python clef_bench/train_probe.py score clef-2 > analysis/clef-2-train-probe.json
 
 `jev-bench run` refuses training-split data, which keeps training items out of benchmark
 runs. This probe scores them on purpose, so it sends the same requests (`build_request`,
@@ -26,13 +28,15 @@ from jev_test.client import DEFAULT_ENDPOINT, SystemOneClient
 from jev_test.questions import build_request, parse_response
 
 DATA = Path("data/intents-train-probe")
-CLEF_URL = "https://jakealbrecht--jev-test-clef-flash-server-api.modal.run/v1/systemone"
+CLEF_URL = "https://jakealbrecht--jev-test-{}-server-api.modal.run/v1/systemone"
 TARGETS = {
-    "clef-flash": ("clef-flash", CLEF_URL, "LLM2JEV_API_KEY", 16),
+    "clef-flash": ("clef-flash", CLEF_URL.format("clef-flash"), "LLM2JEV_API_KEY", 16),
+    "clef-2": ("clef-2", CLEF_URL.format("clef-2"), "LLM2JEV_API_KEY", 16),
     "jev": ("typesafe/jev-1.13", DEFAULT_ENDPOINT, "OPENROUTER_API_KEY", 4),
 }
 TEST_LEDGERS = {
     "clef-flash": "results/clef-flash-intents-test/predictions.jsonl",
+    "clef-2": "results/clef-2-intents-test/predictions.jsonl",
     "jev": "results/jev-intents-test/predictions.jsonl",
 }
 RESAMPLES = 1000
@@ -97,12 +101,13 @@ def accuracy(path: str, seed: int) -> dict:
     return out
 
 
-def score() -> dict:
-    """Train draws use seed 1 and test draws seed 0, so the two splits resample independently;
-    both models share each split's draws, which pairs them by query."""
+def score(clef: str = "clef-flash") -> dict:
+    """`clef` against the Jev control. Train draws use seed 1 and test draws seed 0, so the two
+    splits resample independently; both models share each split's draws, which pairs them by
+    query."""
     result = {"resamples": RESAMPLES, "seed": {"train": TRAIN_SEED, "test": 0}, "models": {}}
     gaps, ids = {}, {}
-    for name in TARGETS:
+    for name in (clef, "jev"):
         train = accuracy(str(ledger(name)), TRAIN_SEED)
         test = accuracy(TEST_LEDGERS[name], 0)
         result["models"][name] = {}
@@ -125,10 +130,10 @@ def score() -> dict:
     result["difference_in_differences"] = {
         task: {
             "clef_gap_minus_jev_gap": float(
-                result["models"]["clef-flash"][task]["train_minus_test"]
+                result["models"][clef][task]["train_minus_test"]
                 - result["models"]["jev"][task]["train_minus_test"]
             ),
-            "ci95": interval(gaps["clef-flash", task] - gaps["jev", task]),
+            "ci95": interval(gaps[clef, task] - gaps["jev", task]),
         }
         for task in ("banking77", "clinc150")
     }
@@ -139,4 +144,4 @@ if __name__ == "__main__":
     if sys.argv[1] == "run":
         asyncio.run(run(sys.argv[2]))
     else:
-        print(json.dumps(score(), indent=2))
+        print(json.dumps(score(*sys.argv[2:3]), indent=2))
