@@ -857,6 +857,16 @@ Checked 2026-12-18 against the Hugging Face repo `Cloudflare/clef-2` at revision
   pre-registered probe below read BANKING77 as weak evidence of exposure for Clef-flash, with
   near-ceiling accuracy leaving it open. Clef-2's intent scores are not evidence of zero-shot
   skill until the same probe runs on it.
+- Serving check (2026-12-18, `clef_bench/modal_app_clef2.py`, one H200): weights load in 43 to
+  51 s and take 104.4 GiB, with a 107.6 GiB peak on the 27 Clef-flash check payloads. The fla
+  path against transformers' torch fallback: mean |Δp| 0.0021, max 0.072, 4 decision flips, all
+  within 0.05 of the threshold (`results/clef-2/kernel-check.json`). That is 5x Clef-flash's
+  mean |Δp|. Expert routing in the MoE layers is one candidate cause; not tested.
+- Smoke (350 items, `data/smoke50`): 350 / 350 answered, killed at 169 and resumed with the same
+  command without duplicates. Input tokens equal Clef-flash's on every item (same tokenizer), and
+  summed forward time is 0.90x Clef-flash's on an H100. Modal cost so far, download, kernel check
+  and smoke included: $3.02 (billing report, app `jev-test-clef-2`). Scores at n=50 per task
+  are not reported.
 
 ## Sixth model: Clef-flash, Cloudflare's open-weight decision model
 
