@@ -48,6 +48,9 @@ base = (
         "safetensors==0.8.0",
         "huggingface_hub[hf_xet]>=2.4,<3",
         "tiktoken",
+        # tokenization_qwen4.py imports xgrammar inside an unused method (constrained
+        # decoding); transformers' check_imports refuses the module without it.
+        "xgrammar==0.2.9",
         "pillow",
         "fastapi[standard]",
     )
