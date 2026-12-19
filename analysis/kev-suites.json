@@ -335,6 +335,72 @@
             }
           }
         },
+        "clef-2": {
+          "served_model": "Cloudflare/clef-2@0fe0dd3",
+          "coverage": {
+            "requested_records": 764,
+            "requested_questions": 764,
+            "evaluated_records": 764,
+            "evaluated_questions": 764,
+            "rejected_records": 0,
+            "truncated_records": 0
+          },
+          "acc": 0.8734756097560976,
+          "acc_ci": [
+            0.8471047680916524,
+            0.8986816918397315
+          ],
+          "ece": 0.0747299423582541,
+          "brier": 0.20532139324432624,
+          "nll": 0.3800156544885638,
+          "confident_error_rate": 0.04725609756097561,
+          "by_source": {
+            "composition_held_and_or": {
+              "n": 32,
+              "acc": 1.0
+            },
+            "composition_held_conditional": {
+              "n": 32,
+              "acc": 0.96875
+            },
+            "composition_held_or_not": {
+              "n": 32,
+              "acc": 0.96875
+            },
+            "contrastive_authorization": {
+              "n": 40,
+              "acc": 1.0
+            },
+            "contrastive_deadline": {
+              "n": 40,
+              "acc": 1.0
+            },
+            "emotion": {
+              "n": 80,
+              "acc": 0.6125
+            },
+            "mmlu": {
+              "n": 80,
+              "acc": 0.9625
+            },
+            "paws": {
+              "n": 80,
+              "acc": 0.75
+            },
+            "qnli": {
+              "n": 80,
+              "acc": 0.8625
+            },
+            "sciq": {
+              "n": 80,
+              "acc": 0.9875
+            },
+            "tweet_offensive": {
+              "n": 80,
+              "acc": 0.8125
+            }
+          }
+        },
         "elephant": {
           "served_model": "baselabs/elephant-1@c54a55c",
           "coverage": {
@@ -588,6 +654,27 @@
         "ci": [
           -0.05185681738520855,
           0.0030218388475425533
+        ]
+      },
+      "jev_minus_clef-2": {
+        "acc": -0.018292682926829267,
+        "ci": [
+          -0.04574403867112631,
+          0.005953721578721577
+        ]
+      },
+      "kev4b_minus_clef-2": {
+        "acc": -0.05945121951219512,
+        "ci": [
+          -0.08899126838235294,
+          -0.03275229241864815
+        ]
+      },
+      "clef-flash_minus_clef-2": {
+        "acc": -0.0350609756097561,
+        "ci": [
+          -0.061731188201776435,
+          -0.010937073420436818
         ]
       },
       "jev_minus_elephant": {
@@ -939,6 +1026,72 @@
             }
           }
         },
+        "clef-2": {
+          "served_model": "Cloudflare/clef-2@0fe0dd3",
+          "coverage": {
+            "requested_records": 764,
+            "requested_questions": 764,
+            "evaluated_records": 764,
+            "evaluated_questions": 764,
+            "rejected_records": 0,
+            "truncated_records": 0
+          },
+          "acc": 0.8887195121951219,
+          "acc_ci": [
+            0.8622848200312989,
+            0.9134365210982126
+          ],
+          "ece": 0.056965835636742373,
+          "brier": 0.16702060720060483,
+          "nll": 0.3203075907233373,
+          "confident_error_rate": 0.036585365853658534,
+          "by_source": {
+            "composition_final_combination": {
+              "n": 32,
+              "acc": 1.0
+            },
+            "composition_final_exception": {
+              "n": 32,
+              "acc": 1.0
+            },
+            "composition_final_negation": {
+              "n": 32,
+              "acc": 1.0
+            },
+            "contrastive_authorization": {
+              "n": 40,
+              "acc": 1.0
+            },
+            "contrastive_deadline": {
+              "n": 40,
+              "acc": 0.975
+            },
+            "emotion": {
+              "n": 80,
+              "acc": 0.6125
+            },
+            "mmlu": {
+              "n": 80,
+              "acc": 0.9375
+            },
+            "paws": {
+              "n": 80,
+              "acc": 0.8375
+            },
+            "qnli": {
+              "n": 80,
+              "acc": 0.875
+            },
+            "sciq": {
+              "n": 80,
+              "acc": 1.0
+            },
+            "tweet_offensive": {
+              "n": 80,
+              "acc": 0.8375
+            }
+          }
+        },
         "elephant": {
           "served_model": "baselabs/elephant-1@c54a55c",
           "coverage": {
@@ -1192,6 +1345,27 @@
         "ci": [
           -0.036991420973114336,
           0.015038728041824016
+        ]
+      },
+      "jev_minus_clef-2": {
+        "acc": -0.012195121951219513,
+        "ci": [
+          -0.035887336129760035,
+          0.012126823793490456
+        ]
+      },
+      "kev4b_minus_clef-2": {
+        "acc": -0.05030487804878049,
+        "ci": [
+          -0.07976073619631902,
+          -0.02140026053937194
+        ]
+      },
+      "clef-flash_minus_clef-2": {
+        "acc": -0.039634146341463415,
+        "ci": [
+          -0.06184012066365008,
+          -0.015405960872776354
         ]
       },
       "jev_minus_elephant": {
@@ -1803,6 +1977,124 @@
             }
           }
         },
+        "clef-2": {
+          "served_model": "Cloudflare/clef-2@0fe0dd3",
+          "coverage": {
+            "requested_records": 1204,
+            "requested_questions": 1468,
+            "evaluated_records": 1204,
+            "evaluated_questions": 1468,
+            "rejected_records": 0,
+            "truncated_records": 0
+          },
+          "acc": 0.879746835443038,
+          "acc_ci": [
+            0.8585542772608903,
+            0.900386175502907
+          ],
+          "ece": 0.03184699183793986,
+          "brier": 0.16729615463473133,
+          "nll": 0.3160556260676592,
+          "confident_error_rate": 0.02610759493670886,
+          "by_source": {
+            "agnews": {
+              "n": 80,
+              "acc": 0.85
+            },
+            "agnews_yn": {
+              "n": 160,
+              "acc": 0.91875
+            },
+            "amazon": {
+              "n": 80,
+              "acc": 0.5625
+            },
+            "banking77": {
+              "n": 80,
+              "acc": 0.9625
+            },
+            "boolq": {
+              "n": 80,
+              "acc": 0.875
+            },
+            "composition_atom": {
+              "n": 16,
+              "acc": 1.0
+            },
+            "composition_conditional": {
+              "n": 16,
+              "acc": 1.0
+            },
+            "composition_conjunction": {
+              "n": 16,
+              "acc": 1.0
+            },
+            "composition_disjunction": {
+              "n": 16,
+              "acc": 1.0
+            },
+            "composition_exception": {
+              "n": 16,
+              "acc": 1.0
+            },
+            "composition_negation": {
+              "n": 16,
+              "acc": 1.0
+            },
+            "composition_nested_and": {
+              "n": 16,
+              "acc": 1.0
+            },
+            "composition_nested_or": {
+              "n": 16,
+              "acc": 1.0
+            },
+            "contrastive_age_eligibility": {
+              "n": 24,
+              "acc": 1.0
+            },
+            "contrastive_quantity_limit": {
+              "n": 24,
+              "acc": 1.0
+            },
+            "contrastive_return_window": {
+              "n": 24,
+              "acc": 1.0
+            },
+            "contrastive_spend_threshold": {
+              "n": 24,
+              "acc": 1.0
+            },
+            "dbpedia14": {
+              "n": 80,
+              "acc": 0.9625
+            },
+            "imdb": {
+              "n": 80,
+              "acc": 0.9375
+            },
+            "mnli": {
+              "n": 80,
+              "acc": 0.925
+            },
+            "sst5": {
+              "n": 80,
+              "acc": 0.575
+            },
+            "trec": {
+              "n": 80,
+              "acc": 0.95
+            },
+            "yelp": {
+              "n": 80,
+              "acc": 0.7375
+            },
+            "yelp_yn": {
+              "n": 80,
+              "acc": 0.925
+            }
+          }
+        },
         "elephant": {
           "served_model": "baselabs/elephant-1@c54a55c",
           "coverage": {
@@ -2212,6 +2504,27 @@
         "ci": [
           -0.029942660904758594,
           0.000791765637371338
+        ]
+      },
+      "jev_minus_clef-2": {
+        "acc": -0.03481012658227848,
+        "ci": [
+          -0.054690711873531715,
+          -0.01778472886944104
+        ]
+      },
+      "kev4b_minus_clef-2": {
+        "acc": -0.00870253164556962,
+        "ci": [
+          -0.024839743589743588,
+          0.005503905958684465
+        ]
+      },
+      "clef-flash_minus_clef-2": {
+        "acc": 0.005537974683544304,
+        "ci": [
+          -0.007875106763673543,
+          0.01903670103092783
         ]
       },
       "jev_minus_elephant": {
@@ -2663,6 +2976,92 @@
             }
           }
         },
+        "clef-2": {
+          "served_model": "Cloudflare/clef-2@0fe0dd3",
+          "coverage": {
+            "requested_records": 1176,
+            "requested_questions": 1440,
+            "evaluated_records": 1176,
+            "evaluated_questions": 1440,
+            "rejected_records": 0,
+            "truncated_records": 0
+          },
+          "acc": 0.8825,
+          "acc_ci": [
+            0.8600484428448525,
+            0.9015344460533088
+          ],
+          "ece": 0.02026214289535474,
+          "brier": 0.16310692173803082,
+          "nll": 0.29268528066540345,
+          "confident_error_rate": 0.0125,
+          "by_source": {
+            "agnews": {
+              "n": 80,
+              "acc": 0.875
+            },
+            "agnews_yn": {
+              "n": 160,
+              "acc": 0.95625
+            },
+            "amazon": {
+              "n": 80,
+              "acc": 0.5875
+            },
+            "banking77": {
+              "n": 80,
+              "acc": 0.95
+            },
+            "boolq": {
+              "n": 80,
+              "acc": 0.9125
+            },
+            "contrastive_age_eligibility": {
+              "n": 40,
+              "acc": 1.0
+            },
+            "contrastive_quantity_limit": {
+              "n": 40,
+              "acc": 1.0
+            },
+            "contrastive_return_window": {
+              "n": 40,
+              "acc": 1.0
+            },
+            "contrastive_spend_threshold": {
+              "n": 40,
+              "acc": 1.0
+            },
+            "dbpedia14": {
+              "n": 80,
+              "acc": 1.0
+            },
+            "imdb": {
+              "n": 80,
+              "acc": 0.9875
+            },
+            "mnli": {
+              "n": 80,
+              "acc": 0.925
+            },
+            "sst5": {
+              "n": 80,
+              "acc": 0.6375
+            },
+            "trec": {
+              "n": 80,
+              "acc": 0.9625
+            },
+            "yelp": {
+              "n": 80,
+              "acc": 0.6125
+            },
+            "yelp_yn": {
+              "n": 80,
+              "acc": 0.875
+            }
+          }
+        },
         "elephant": {
           "served_model": "baselabs/elephant-1@c54a55c",
           "coverage": {
@@ -2976,6 +3375,27 @@
         "ci": [
           -0.02244507675448058,
           0.012514923603849228
+        ]
+      },
+      "jev_minus_clef-2": {
+        "acc": -0.0475,
+        "ci": [
+          -0.06568220583413914,
+          -0.028006013518552416
+        ]
+      },
+      "kev4b_minus_clef-2": {
+        "acc": -0.016666666666666666,
+        "ci": [
+          -0.03136041564104367,
+          2.0644095788585682e-05
+        ]
+      },
+      "clef-flash_minus_clef-2": {
+        "acc": -0.010833333333333334,
+        "ci": [
+          -0.025771599798500407,
+          0.004049911489141227
         ]
       },
       "jev_minus_elephant": {

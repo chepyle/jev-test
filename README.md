@@ -29,6 +29,7 @@ Full test split (23,607 examples), zero-shot, micro-F1 arithmetic mean across th
 | Kev-4B (`jaredpalmer/kev-4b`, open weights, self-served) | System One | 62.1 | 55.5 | ≤ $8.01 GPU |
 | LLM2Jev on Qwen3.5-4B (prompted, no training, self-served) | System One | 62.2 | 53.8 | ≤ $28.84 GPU |
 | Clef-flash (`Cloudflare/clef-flash`, open weights, self-served) | System One | 68.3 | 61.3 | ≤ $16.39 GPU |
+| Clef-2 (`Cloudflare/clef-2`, open weights, self-served) | System One | 70.3 | 62.7 | ≤ $28.23 GPU |
 | elephant-1 (`baselabs/elephant-1`, open weights, self-served) | System One | 71.5 | 63.3 | ≤ $18.13 GPU |
 | OpenAI Decisions endpoint (`gpt-6-luna`), LEDGAR on 9,998 of 10,000¹ | Decisions API | 70.5 | 62.4 | $13.02 (computed) |
 | BERT-base, fine-tuned (reproduced, seed 1) | supervised | 77.4 | 69.3 | $21.58 GPU |
@@ -47,7 +48,11 @@ ECtHR A −10.1) and trails it by 7 to 11 points on all four Kev splits, most on
 application. Cloudflare's Clef-flash (Qwen3.5-9B with a trained schema head) lands between Jev
 and Kev-4B on LexGLUE (68.3), ties Kev-4B on Kev's suites, and scores 95.8 BANKING77 accuracy and
 98.9 CLINC150 in-scope accuracy, above published fine-tuned BERT (93.66, 96.7); on BANKING77 a pre-registered training-split
-probe meets its criterion for exposure, though Clef-flash's near-ceiling accuracy leaves that open. Base Labs' elephant-1 (Qwen3.5-9B post-trained
+probe meets its criterion for exposure, though Clef-flash's near-ceiling accuracy leaves that open. Clef-2
+(Qwen4-35B-A3B, December 2026) averages 70.3 μ-F1, level with Jev as a point estimate (ahead on
+ECtHR B, EUR-LEX and LEDGAR, behind on UNFAIR-ToS), gains on Clef-flash on five tasks and drops
+7.8 on UNFAIR-ToS, reproduces its card's intent macro-F1 (96.4, 99.1), shows no exposure on the
+same training-split probe, and has the highest System One accuracy on three of four Kev splits. Base Labs' elephant-1 (Qwen3.5-9B post-trained
 as a decision model) averages 71.5 μ-F1 on LexGLUE, 1.6 above Jev as a point estimate (ahead on
 CaseHOLD +8.1, ECtHR B +4.8, behind on UNFAIR-ToS −3.2), beats Kev-4B on all seven tasks, scores
 92.4 BANKING77 accuracy (below Clef-flash and published fine-tuned BERT) and 97.0 [96.5, 97.5]
@@ -416,11 +421,12 @@ LLM2JEV_URL=$LLM2JEV_URL kev_suites/run_llm2jev.sh
 llm2jev_bench/analyze.sh
 ```
 
-### Clef-flash and elephant-1: open-weight decision models on Modal
+### Clef-flash, Clef-2 and elephant-1: open-weight decision models on Modal
 
 `clef_bench/modal_app.py` serves Cloudflare's Clef-flash with the release's own `systemone`
 function; `elephant_bench/modal_app.py` serves Base Labs' elephant-1 with the model repo's own
-`setup.sh`. Both are Qwen3.5-9B models on an H100, behind a bearer key taken from the existing
+`setup.sh`. Both are Qwen3.5-9B models on an H100; `clef_bench/modal_app_clef2.py` serves
+Clef-2 (113.6 GB of BF16 weights) the same way as Clef-flash on one H200. All sit behind a bearer key taken from the existing
 `llm2jev-serve-key` Modal secret (`LLM2JEV_API_KEY` locally), and receive the same requests as
 Jev. The run scripts read `.env`, resume from their ledgers when re-run, and default to the
 original deployment's URL; set `CLEF_URL` or `ELEPHANT_URL` to your own.
@@ -433,6 +439,12 @@ CLEF_URL=$CLEF_URL clef_bench/run.sh clef-full data/full-test results/clef-flash
 CLEF_URL=$CLEF_URL clef_bench/run.sh clef-intents data/intents-test results/clef-flash-intents-test
 CLEF_URL=$CLEF_URL kev_suites/run_clef.sh
 clef_bench/analyze.sh
+
+uvx modal run clef_bench/modal_app_clef2.py::download
+uvx modal deploy clef_bench/modal_app_clef2.py
+CLEF_URL=https://<workspace>--jev-test-clef-2-server-api.modal.run
+CLEF_URL=$CLEF_URL clef_bench/run_all_clef2.sh   # intents, LexGLUE, Kev's suites, train probe
+clef_bench/analyze_clef2.sh
 
 uvx modal run elephant_bench/modal_app.py::download
 uvx modal deploy elephant_bench/modal_app.py

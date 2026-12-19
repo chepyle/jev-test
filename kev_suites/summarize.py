@@ -22,7 +22,17 @@ from jev_test.fmt import fixed
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results" / "kev-suites"
 KEV = ROOT / "third_party" / "kev"
-MODELS = ("jev", "luna", "kev4b", "llm2jev", "clef-flash", "elephant", "mbl-s1", "nli-zeroshot")
+MODELS = (
+    "jev",
+    "luna",
+    "kev4b",
+    "llm2jev",
+    "clef-flash",
+    "clef-2",
+    "elephant",
+    "mbl-s1",
+    "nli-zeroshot",
+)
 DIFFS = [
     ("jev", "luna"),
     ("jev", "kev4b"),
@@ -32,6 +42,9 @@ DIFFS = [
     ("kev4b", "llm2jev"),
     ("jev", "clef-flash"),
     ("kev4b", "clef-flash"),
+    ("jev", "clef-2"),
+    ("kev4b", "clef-2"),
+    ("clef-flash", "clef-2"),
     ("jev", "elephant"),
     ("kev4b", "elephant"),
 ]
@@ -41,6 +54,7 @@ LABELS = {
     "kev4b": "Kev-4B (served, temperature-scaled)",
     "llm2jev": "LLM2Jev on Qwen3.5-4B (prompted yes/no prefill, no training)",
     "clef-flash": "Clef-flash (Cloudflare, Qwen3.5-9B + joint schema head)",
+    "clef-2": "Clef-2 (Cloudflare, Qwen4-35B-A3B + n-gram table + joint schema head)",
     "elephant": "elephant-1 (Base Labs, Qwen3.5-9B decision model)",
     "mbl-s1": "ModernBERT-large cross-encoder, fine-tuned on Kev's train split",
     "nli-zeroshot": "ModernBERT-large zero-shot NLI (no Kev training)",
@@ -164,6 +178,7 @@ def print_tables(summary):
         "kev4b": "Kev-4B",
         "llm2jev": "LLM2Jev",
         "clef-flash": "Clef-flash",
+        "clef-2": "Clef-2",
         "elephant": "elephant-1",
         "mbl-s1": "ModernBERT-ft",
         "nli-zeroshot": "ModernBERT-NLI",

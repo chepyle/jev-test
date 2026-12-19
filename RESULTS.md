@@ -823,10 +823,12 @@ Findings:
 - **No calibration numbers.** Clef trains with a Brier loss, but neither the post nor the card
   reports ECE or Brier. Jev's ECE on these sets is 0.089 (BANKING77) and 0.027 (CLINC150).
 
-### Clef-2 (2026-12-11): what the release claims, before we score it
+### Clef-2 (2026-12-11): what the release claims
+
+Our scores are in "Eighth model: Clef-2" below.
 
 Checked 2026-12-18 against the Hugging Face repo `Cloudflare/clef-2` at revision `0fe0dd3`
-(last modified 2026-12-11) and the Workers AI model page. Not yet run with our requests.
+(last modified 2026-12-11) and the Workers AI model page, before any run.
 
 - Model (VERIFIED, `config.json` and the safetensors index): `Qwen4MoeForConditionalGeneration`,
   40 layers, 256 experts with 8 active, vision encoder kept, plus a 4-layer joint schema head
@@ -856,7 +858,8 @@ Checked 2026-12-18 against the Hugging Face repo `Cloudflare/clef-2` at revision
   has no training-data section and does not name either dataset as a training source. The
   pre-registered probe below read BANKING77 as weak evidence of exposure for Clef-flash, with
   near-ceiling accuracy leaving it open. Clef-2's intent scores are not evidence of zero-shot
-  skill until the same probe runs on it.
+  skill until the same probe runs on it. (It has since run: no evidence of exposure on either
+  set; see the Eighth model section.)
 - Serving check (2026-12-18, `clef_bench/modal_app_clef2.py`, one H200): weights load in 43 to
   51 s and take 104.4 GiB, with a 107.6 GiB peak on the 27 Clef-flash check payloads. The fla
   path against transformers' torch fallback: mean |Δp| 0.0021, max 0.072, 4 decision flips, all
@@ -1134,6 +1137,147 @@ Findings:
 - Limits: one serving configuration, one run; our prompts, not Base Labs' harness (the card's
   Decision Index 62.65 comes from that harness and is not reproduced here); the card's 16,384
   limit was not triggered; no kernel-equivalence check.
+
+## Eighth model: Clef-2, Cloudflare's second-generation open-weight decision model
+
+- Model: `Cloudflare/clef-2` at revision `0fe0dd3` (Qwen4-35B-A3B MoE plus a 3-gram embedding
+  table and a joint schema head, 56.8B BF16 parameters, Apache-2.0, released 2026-12-11; what
+  the release claims is in the Clef-2 subsection of the Decision Index section above). Served by
+  `clef_bench/modal_app_clef2.py` with the release's own `systemone` function, torch 2.11.0,
+  transformers 5.26.0 and flash-linear-attention 0.5.2, the 65,536-token override, one request
+  per forward pass, on Modal H200s (at most four containers). Runs 2026-12-19.
+- Same requests as Jev and Clef-flash: `CLEF_MODEL=clef-2 clef_bench/run.sh` (same
+  instructions, label descriptions, 48,000-character truncation, 0.5 multi-label threshold);
+  Kev's suites through `kev.benchmark --remote` (`kev_suites/run_clef.sh`); all stages chained
+  in `clef_bench/run_all_clef2.sh`. Analyses: `clef_bench/analyze_clef2.sh`.
+- Coverage: LexGLUE 23,607 / 23,607, intents 8,580 / 8,580, training-split probe 2,000 / 2,000,
+  Kev's suites 4 splits (all exited 0). 0 failed requests; every response reports
+  `Cloudflare/clef-2@0fe0dd3`. Longest request 26,584 tokens, inside the override.
+- Cost: $28.23 Modal GPU (billing report, app `jev-test-clef-2`), of which $3.02 was the
+  download, kernel check and smoke and $25.21 the full run, including cold starts and idle
+  scale-down. 4.05 GPU-hours of summed forward time.
+- **The launch estimate was low.** I quoted $15 to $25 (central $20) from the smoke's summed
+  forward time, 0.90x Clef-flash's. Over the full set the ratio is 1.53x (median per request
+  1.49x), and the full run cost $25.21. The smoke's sum was pulled down by a few Clef-flash
+  requests that paid Triton autotuning in its own smoke run; the smoke's per-request median
+  (1.36x) was the better predictor. Use medians for the next estimate.
+- Kernel check and resume: in the Clef-2 subsection above (fla against torch: mean |Δp|
+  0.0021, 4 near-threshold flips in 27 requests; smoke killed at 169 and resumed, no
+  duplicates).
+- No prediction for Clef-2 was committed before these runs. The training-split probe reuses
+  Clef-flash's pre-registered rule (`clef_bench/PREREG-train-probe.md`) unchanged.
+- Clef-2's paired comparisons are not in the Holm correction of `analysis/multiplicity.json`;
+  read single-test intervals near zero (Kev-4B − Clef-2 on UNFAIR-ToS, Clef-flash − Clef-2 on
+  BANKING77) with that in mind.
+
+### LexGLUE
+
+Paired bootstrap, 1000 resamples, seed 0 (`analysis/jev-vs-clef-2.json`,
+`analysis/kev4b-vs-clef-2.json`, `analysis/clef-flash-vs-clef-2.json`); ROC-AUC from
+`analysis/paired-auc-clef-2.json`. Deltas are the other model minus Clef-2, so a negative
+delta means Clef-2 is ahead.
+
+| Task | Clef-2 μ-F1 [95% CI] | Jev | Kev-4B | Clef-flash | Jev − Clef-2 [95% CI] | Kev-4B − Clef-2 [95% CI] | Clef-flash − Clef-2 [95% CI] | Clef-2 m-F1 | Only Clef-flash / only Clef-2 exact | McNemar p |
+|---|---|---:|---:|---:|---|---|---|---:|---:|---:|
+| ECtHR A | 73.1 [71.0, 75.1] | 73.0 | 63.8 | 69.6 | −0.1 [−1.6, +1.4] | −9.3 [−11.3, −7.2] | −3.5 [−5.5, −1.5] | 68.8 | 138 / 143 | 0.81 |
+| ECtHR B | 80.3 [78.9, 81.7] | 75.4 | 70.8 | 75.4 | −4.9 [−6.2, −3.7] | −9.5 [−11.2, −7.7] | −4.9 [−6.7, −3.1] | 74.9 | 139 / 143 | 0.86 |
+| SCOTUS | 71.9 [69.6, 74.1] | 72.6 | 59.3 | 70.6 | +0.7 [−0.9, +2.1] | −12.6 [−14.6, −10.5] | −1.3 [−2.9, +0.2] | 65.4 | 61 / 79 | 0.15 |
+| EUR-LEX | 41.0 [40.6, 41.5] | 39.1 | 37.2 | 39.2 | −1.9 [−2.4, −1.5] | −3.8 [−4.3, −3.4] | −1.8 [−2.1, −1.5] | 38.7 | 0 / 16 | 3e-5 |
+| LEDGAR | 76.5 [75.6, 77.3] | 75.3 | 68.0 | 72.8 | −1.2 [−1.7, −0.6] | −8.5 [−9.2, −7.7] | −3.7 [−4.3, −3.1] | 65.4 | 277 / 647 | 8e-35 |
+| UNFAIR-ToS | 72.0 [69.8, 74.1] | 76.4 | 69.9 | 79.7 | +4.5 [+3.1, +5.9] | −2.0 [−4.1, −0.1] | +7.8 [+6.3, +9.2] | 48.6 | 147 / 24 | 9e-23 |
+| CaseHOLD | 77.4 [76.2, 78.9] | 77.3 | 65.5 | 70.8 | −0.1 [−1.4, +1.0] | −11.9 [−13.4, −10.4] | −6.7 [−8.0, −5.3] | 77.4 | 193 / 433 | 4e-22 |
+| Arithmetic mean | 70.3 | 69.9 | 62.1 | 68.3 | | | | 62.7 | | |
+| Harmonic mean | 67.1 | 66.3 | 59.4 | 65.0 | | | | 59.4 | | |
+
+| Task | Clef-2 ECE | Clef-flash ECE | Jev ECE | Clef-2 mean conf. / accuracy | Macro ROC-AUC Jev − Clef-2 [95% CI] |
+|---|---:|---:|---:|---|---|
+| ECtHR A | 0.068 | 0.056 | 0.082 |  | −0.004 [−0.006, −0.002] |
+| ECtHR B | 0.052 | 0.034 | 0.096 |  | −0.009 [−0.013, −0.005] |
+| SCOTUS | 0.054 | 0.080 | 0.148 | 0.772 / 0.719 |  |
+| EUR-LEX | 0.044 | 0.084 | 0.099 |  | −0.012 [−0.015, −0.010] |
+| LEDGAR | 0.040 | 0.030 | 0.116 | 0.804 / 0.765 |  |
+| UNFAIR-ToS | 0.101 | 0.107 | 0.073 |  | +0.000 [−0.002, +0.005] |
+| CaseHOLD | 0.071 | 0.047 | 0.038 | 0.846 / 0.774 |  |
+
+- **Clef-2 averages 70.3 μ-F1, 0.4 above Jev (69.9) and 2.0 above Clef-flash (68.3)** as point
+  estimates; no interval was computed for the mean. Paired by task against Jev it is ahead on
+  ECtHR B (+4.9), EUR-LEX (+1.9) and LEDGAR (+1.2), behind on UNFAIR-ToS (−4.5), and level on
+  ECtHR A, SCOTUS and CaseHOLD (intervals cover zero). It beats Kev-4B on all seven tasks.
+- **Against Clef-flash it gains on five tasks and loses one.** CaseHOLD +6.7, ECtHR B +4.9,
+  LEDGAR +3.7, ECtHR A +3.5, EUR-LEX +1.8; SCOTUS +1.3 covers zero. UNFAIR-ToS drops 7.8 points
+  (79.7 to 72.0; 147 documents only Clef-flash gets exactly right against 24 for Clef-2), and
+  its macro-F1 there is 48.6 against Clef-flash's 56.8. Not explained; not tested.
+- **CaseHOLD closes Clef-flash's largest gap to Jev** (−6.5 for Clef-flash, −0.1 for Clef-2).
+- **Ranking quality is slightly above Jev on the multi-label tasks** (macro ROC-AUC, Jev −
+  Clef-2 between −0.004 and −0.012 on ECtHR A, ECtHR B and EUR-LEX; UNFAIR-ToS level). ECE is
+  0.040 to 0.101, below Jev's on five of seven tasks, above it on UNFAIR-ToS and CaseHOLD.
+
+### Intent detection
+
+`analysis/intents-jev-vs-clef-2.json`, `analysis/intents-kev4b-vs-clef-2.json`,
+`analysis/intents-clef-flash-vs-clef-2.json`, `analysis/decision-index-check.json`:
+
+| Benchmark | Clef-2 [95% CI] | Jev | Kev-4B | Clef-flash | Jev − Clef-2 [95% CI] | Clef-flash − Clef-2 [95% CI] | Clef-2 ECE / mean conf. |
+|---|---|---:|---:|---:|---|---|---|
+| BANKING77 accuracy | 96.4 [95.8, 97.1] | 80.6 | 84.2 | 95.8 | −15.8 [−17.1, −14.5] | −0.6 [−1.2, −0.0] | 0.015 / 0.956 |
+| CLINC150 overall accuracy | 99.1 [98.8, 99.3] | 88.9 | 76.8 | 98.3 | −10.2 [−11.0, −9.4] | −0.8 [−1.1, −0.5] | 0.010 / 0.981 |
+| CLINC150 in-scope accuracy | 99.2 [98.9, 99.5] | | | 98.9 | | | |
+| CLINC150 out-of-scope recall / precision | 98.4 / 99.0 | | | 95.3 / 98.5 | | | |
+
+Macro-F1, the Decision Index metric: BANKING77 96.4 [95.8, 97.1] against the card's 96.0
+(+0.4); CLINC150+OOS 99.1 [98.9, 99.4] against 99.0 (+0.1). Unlike Clef-flash, where our
+requests scored 4.9 and 31.8 points above Cloudflare's reported figures, Clef-2's card numbers
+reproduce with our requests to within our intervals.
+
+- **Clef-2 is slightly ahead of Clef-flash on both sets**: CLINC150 +0.8 [+0.5, +1.1] (57 vs 13
+  queries only one model gets right, McNemar p 1e-7), most from out-of-scope recall (98.4 vs
+  95.3); BANKING77 +0.6 [+0.0, +1.2] at the edge of the interval (55 vs 36, McNemar p 0.059).
+- **Calibration is the lowest-ECE of Jev, Clef-flash and Clef-2 on these sets**: ECE 0.015
+  (BANKING77) and 0.010 (CLINC150), against Clef-flash's 0.028 and 0.038 and Jev's 0.089 and
+  0.027.
+
+### Kev's suites (accuracy, n = 656 / 656 / 1264 / 1200)
+
+Bootstrap over record groups, 1000 resamples, seed 0 (`analysis/kev-suites.md`; adding Clef-2
+left every earlier entry of `analysis/kev-suites.json` unchanged):
+
+| Split | Clef-2 [95% CI] | Jev | Kev-4B | Clef-flash | Jev − Clef-2 [95% CI] | Kev-4B − Clef-2 [95% CI] | Clef-flash − Clef-2 [95% CI] | Clef-2 ECE / Brier / wrong at ≥ 0.9 |
+|---|---|---:|---:|---:|---|---|---|---|
+| transfer-v4 dev | 0.873 [0.847, 0.899] | 0.855 | 0.814 | 0.838 | −0.018 [−0.046, +0.006] | −0.059 [−0.089, −0.033] | −0.035 [−0.062, −0.011] | 0.075 / 0.205 / 0.047 |
+| transfer-v4 test | 0.889 [0.862, 0.913] | 0.877 | 0.838 | 0.849 | −0.012 [−0.036, +0.012] | −0.050 [−0.080, −0.021] | −0.040 [−0.062, −0.015] | 0.057 / 0.167 / 0.037 |
+| decision-v7 dev | 0.880 [0.859, 0.900] | 0.845 | 0.871 | 0.885 | −0.035 [−0.055, −0.018] | −0.009 [−0.025, +0.006] | +0.006 [−0.008, +0.019] | 0.032 / 0.167 / 0.026 |
+| decision-v7 test | 0.882 [0.860, 0.902] | 0.835 | 0.866 | 0.872 | −0.048 [−0.066, −0.028] | −0.017 [−0.031, +0.000] | −0.011 [−0.026, +0.004] | 0.020 / 0.163 / 0.012 |
+
+- **Clef-2 has the highest System One accuracy on three of four splits** (point estimates);
+  Clef-flash is 0.005 higher on decision-v7 dev, and Luna, through chat JSON, is higher on
+  transfer-v4 (0.881 and 0.898). It leads Jev on
+  decision-v7 by 3.5 and 4.8 points, and Kev-4B and Clef-flash on transfer-v4 by 3.5 to 5.9.
+  It is level with Kev-4B on decision-v7, Kev-4B's training sources.
+
+### Did Clef-2 train on BANKING77 and CLINC150? The same probe
+
+`clef_bench/train_probe.py run clef-2`, `analysis/clef-2-train-probe.json`; same 1,000 + 1,000
+training queries, same draws and Jev control as Clef-flash's probe below. 2,000 / 2,000
+answered, none failed.
+
+| Model, dataset | Train accuracy [95% CI] (n=1,000) | Test accuracy [95% CI] | Train − test [95% CI] |
+|---|---|---|---|
+| Clef-2, BANKING77 | 94.1 [92.5, 95.5] | 96.4 [95.8, 97.1] | −2.3 [−4.0, −0.8] |
+| Clef-2, CLINC150 | 98.4 [97.7, 99.1] | 99.1 [98.8, 99.3] | −0.7 [−1.4, +0.1] |
+| Jev, BANKING77 | 76.8 [73.9, 79.3] | 80.6 [79.3, 82.0] | −3.8 [−6.9, −0.9] |
+| Jev, CLINC150 | 89.9 [88.1, 91.5] | 88.9 [88.0, 89.7] | +1.0 [−0.9, +2.9] |
+
+Difference-in-differences (Clef-2 gap − Jev gap): BANKING77 +1.5 [−1.4, +4.4]; CLINC150
+−1.7 [−3.5, +0.3].
+
+- **No evidence of exposure on either set under the pre-registered rule.** BANKING77: Jev's gap
+  excludes zero, so only the difference-in-differences is read, and it covers zero. CLINC150:
+  Clef-2's own gap covers zero. Clef-2 scores lower on training queries than on test queries,
+  like Jev on BANKING77, the opposite of what memorized training items would give.
+- This does not show Clef-2 never saw the data: training on both splits, or with strong
+  regularization, leaves no gap, and near-ceiling accuracy leaves little room for one.
+- Limits: one serving configuration (BF16, fla kernels), one run; our prompts, not
+  Cloudflare's harness; no Clef-2-specific prediction committed before the runs.
 
 ## OpenAI Decisions API (`gpt-6-luna`), smoke only
 

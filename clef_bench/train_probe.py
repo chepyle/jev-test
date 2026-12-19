@@ -49,6 +49,8 @@ def ledger(name: str) -> Path:
 
 async def run(name: str) -> None:
     model, endpoint, key_env, concurrency = TARGETS[name]
+    if name != "jev" and os.environ.get("CLEF_URL"):  # your own deployment, as in run.sh
+        endpoint = os.environ["CLEF_URL"] + "/v1/systemone"
     out = ledger(name)
     out.parent.mkdir(parents=True, exist_ok=True)
     done = {i for records in load_source(out).values() for i in records} if out.exists() else set()

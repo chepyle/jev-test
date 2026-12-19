@@ -115,6 +115,32 @@
         "index_macro_f1": null,
         "ours_minus_index": null
       }
+    },
+    "clef-2": {
+      "banking77": {
+        "n": 3080,
+        "macro_f1": 0.9644117583364825,
+        "macro_f1_ci95": [
+          0.9577558186376258,
+          0.9707081618894497
+        ],
+        "index_macro_f1": null,
+        "ours_minus_index": null,
+        "cloudflare_macro_f1": 0.96,
+        "ours_minus_cloudflare": 0.004411758336482552
+      },
+      "clinc150": {
+        "n": 5500,
+        "macro_f1": 0.9913040841864023,
+        "macro_f1_ci95": [
+          0.988676084275263,
+          0.9936375810167538
+        ],
+        "index_macro_f1": null,
+        "ours_minus_index": null,
+        "cloudflare_macro_f1": 0.99,
+        "ours_minus_cloudflare": 0.0013040841864022656
+      }
     }
   }
 }
