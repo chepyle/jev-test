@@ -75,6 +75,10 @@ def build() -> dict:
     el = load("analysis/jev-vs-elephant.json")
     el_kev = load("analysis/kev4b-vs-elephant.json")["paired"]["kev4b_vs_elephant"]
     el_auc = load("analysis/paired-auc-elephant.json")["tasks"]
+    c2 = load("analysis/jev-vs-clef-2.json")
+    c2_kev = load("analysis/kev4b-vs-clef-2.json")["paired"]["kev4b_vs_clef_2"]
+    c2_cf = load("analysis/clef-flash-vs-clef-2.json")["paired"]["clef_flash_vs_clef_2"]
+    c2_auc = load("analysis/paired-auc-clef-2.json")["tasks"]
     dec = load("analysis/jev-vs-decisions-luna.json")
     dec_chat = load("analysis/lunachat-vs-decisions.json")["paired"]["luna-chat_vs_decisions"]
     tuning = load("analysis/threshold-tuning.json")["tasks"]
@@ -187,6 +191,25 @@ def build() -> dict:
                 "d": rnd(a["delta"], 3),
                 "ci": [rnd(x, 3) for x in a["delta_ci95"]],
             }
+        m = c2["sources"]["clef_2"][t]["metrics"]
+        row["clef_2"] = {
+            "micro": pct(m["micro_f1"]),
+            "macro": pct(m["macro_f1"]),
+            "ci": [pct(x) for x in c2["sources"]["clef_2"][t]["ci95"]["micro_f1"]],
+            "ece": rnd(m["ece"], 3),
+        }
+        pairs = (("jev", c2["paired"]["jev_vs_clef_2"][t]), ("kev", c2_kev[t]), ("cf", c2_cf[t]))
+        for key, pair in pairs:
+            row[f"c2_{key}"] = {
+                "d": pct(pair["delta_micro_f1"]),
+                "ci": [pct(x) for x in pair["delta_micro_f1_ci95"]],
+            }
+        if t in c2_auc:
+            a = c2_auc[t]
+            row["auc_c2"] = {
+                "d": rnd(a["delta"], 3),
+                "ci": [rnd(x, 3) for x in a["delta_ci95"]],
+            }
         m = dec["sources"]["decisions"][t]["metrics"]
         row["decisions"] = {
             "micro": pct(m["micro_f1"]),
@@ -225,6 +248,7 @@ def build() -> dict:
         "llm2jev": l2j["sources"]["llm2jev"],
         "clef_flash": cf["sources"]["clef_flash"],
         "elephant": el["sources"]["elephant"],
+        "clef_2": c2["sources"]["clef_2"],
         "decisions": dec["sources"]["decisions"],
     }
 
@@ -248,6 +272,7 @@ def build() -> dict:
             "llm2jev",
             "clef_flash",
             "elephant",
+            "clef_2",
             "decisions",
         )
     }
@@ -260,6 +285,7 @@ def build() -> dict:
         "llm2jev": 62.2,
         "clef_flash": 68.3,
         "elephant": 71.5,
+        "clef_2": 70.3,
         "decisions": 70.5,
     }
     for k, v in expected.items():  # must match README.md and RESULTS.md exactly
@@ -307,6 +333,7 @@ def build() -> dict:
                         "kev4b",
                         "llm2jev",
                         "clef-flash",
+                        "clef-2",
                         "elephant",
                         "mbl-s1",
                         "nli-zeroshot",
@@ -318,6 +345,7 @@ def build() -> dict:
                         "kev4b",
                         "llm2jev",
                         "clef-flash",
+                        "clef-2",
                         "elephant",
                         "mbl-s1",
                         "nli-zeroshot",
@@ -325,7 +353,15 @@ def build() -> dict:
                 },
                 "ece": {
                     m: rnd(e["models"][m]["ece"], 3)
-                    for m in ("jev", "kev4b", "llm2jev", "clef-flash", "elephant", "mbl-s1")
+                    for m in (
+                        "jev",
+                        "kev4b",
+                        "llm2jev",
+                        "clef-flash",
+                        "clef-2",
+                        "elephant",
+                        "mbl-s1",
+                    )
                 },
                 **{
                     f"cf_{short}": {
@@ -340,6 +376,13 @@ def build() -> dict:
                         "ci": [pct(x) for x in e[f"{m}_minus_elephant"]["ci"]],
                     }
                     for short, m in (("jev", "jev"), ("kev", "kev4b"))
+                },
+                **{
+                    f"c2_{short}": {
+                        "d": pct(e[f"{m}_minus_clef-2"]["acc"]),
+                        "ci": [pct(x) for x in e[f"{m}_minus_clef-2"]["ci"]],
+                    }
+                    for short, m in (("jev", "jev"), ("kev", "kev4b"), ("cf", "clef-flash"))
                 },
                 **{
                     f"l2j_{short}": {
@@ -406,10 +449,12 @@ def build() -> dict:
             "clef_gpu": 16.39,  # Modal billing report for app jev-test-clef-flash, see RESULTS.md
             "decisions_api": decisions_cost(),
             "elephant_gpu": 18.13,  # Modal billing report for app jev-test-elephant, see RESULTS.md
+            "clef2_gpu": 28.23,  # Modal billing report for app jev-test-clef-2, see RESULTS.md
         },
         "llm2jev": llm2jev_block(),
         "clef_flash": clef_block(intent_ledger),
         "elephant": elephant_block(),
+        "clef_2": clef2_block(),
         "decisions": decisions_block(),
         "controls": controls_block(),
         "multiplicity": multiplicity_block(),
@@ -591,6 +636,57 @@ def elephant_block() -> dict:
             },
         }
     return {"intents": intents}
+
+
+def clef2_block() -> dict:
+    """Intent results, the card's reported macro-F1 and the training-split probe for Clef-2."""
+    jev = load("analysis/intents-jev-vs-clef-2.json")
+    kev = load("analysis/intents-kev4b-vs-clef-2.json")["paired"]["kev4b_vs_clef_2"]
+    cf = load("analysis/intents-clef-flash-vs-clef-2.json")["paired"]["clef_flash_vs_clef_2"]
+    cf_src = load("analysis/intents-clef-flash-vs-clef-2.json")["sources"]["clef_flash"]
+    index = load("analysis/decision-index-check.json")["sources"]["clef-2"]
+    probe = load("analysis/clef-2-train-probe.json")
+    intents = {}
+    for t in ("banking77", "clinc150"):
+        src = jev["sources"]["clef_2"][t]
+        m = src["metrics"]
+        intents[t] = {
+            "acc": pct(m["accuracy"]),
+            "ci": [pct(x) for x in src["ci95"]["micro_f1"]],
+            "ece": rnd(m["ece"], 3),
+            "conf": pct(m["mean_confidence"]),
+            "cf_acc": pct(cf_src[t]["metrics"]["accuracy"]),
+            "macro_f1": pct(index[t]["macro_f1"]),
+            "macro_f1_ci": [pct(x) for x in index[t]["macro_f1_ci95"]],
+            "card_macro_f1": pct(index[t]["cloudflare_macro_f1"]),
+            **(
+                {
+                    "in_scope": pct(m["in_scope_accuracy"]),
+                    "oos_recall": pct(m["oos_recall"]),
+                    "oos_precision": pct(m["oos_precision"]),
+                }
+                if "oos_recall" in m
+                else {}
+            ),
+            **{
+                f"d_{key}": {
+                    "d": pct(pair[t]["delta_micro_f1"]),
+                    "ci": [pct(x) for x in pair[t]["delta_micro_f1_ci95"]],
+                }
+                for key, pair in (("jev", jev["paired"]["jev_vs_clef_2"]), ("kev", kev), ("cf", cf))
+            },
+        }
+    probe_rows = {
+        t: {
+            "train": pct(probe["models"]["clef-2"][t]["train_acc"]),
+            "gap": pct(probe["models"]["clef-2"][t]["train_minus_test"]),
+            "gap_ci": [pct(x) for x in probe["models"]["clef-2"][t]["train_minus_test_ci95"]],
+            "did": pct(probe["difference_in_differences"][t]["clef_gap_minus_jev_gap"]),
+            "did_ci": [pct(x) for x in probe["difference_in_differences"][t]["ci95"]],
+        }
+        for t in ("banking77", "clinc150")
+    }
+    return {"intents": intents, "probe": probe_rows}
 
 
 def decisions_ledger() -> list[dict]:
